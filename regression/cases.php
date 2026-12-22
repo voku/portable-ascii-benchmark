@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 /*
- * The benchmark cases, in four groups:
+ * The benchmark cases, in five groups:
  *
  *   request   what a web request does with one text: clean it, build a slug, a file name and an ASCII search index
  *   short     to_ascii() and to_slugify() on different short strings of one language, as titles, names or tags
+ *   options   to_slugify() and to_filename() on the same strings, with other separators, replacements and options
  *   function  one public method on the texts of all languages
  *   extreme   calls that real applications hardly make: the limits of a change, not its typical effect
  *
@@ -45,6 +46,36 @@ function benchmark_chars(string $text): array
     }
 
     return $chars;
+}
+
+/**
+ * Short, different strings as in titles, names or tags: 1 to 5 words of the text, or 2 to 10 characters of a text
+ * without spaces.
+ *
+ * @return string[]
+ */
+function benchmark_titles(string $textName, int $count): array
+{
+    $text = benchmark_texts()[$textName];
+    $withSpaces = !\in_array($textName, ['zh', 'ja'], true);
+    $parts = $withSpaces
+        ? \preg_split('/\s+/u', \trim($text))
+        : benchmark_chars((string) \preg_replace('/\s+/u', '', $text));
+    if ($parts === false) {
+        throw new \RuntimeException("Cannot split the text: $textName");
+    }
+
+    $strings = [];
+    for ($i = 0, $offset = 0; \count($strings) < $count; ++$i) {
+        $length = ($i % 5 + 1) * ($withSpaces ? 1 : 2);
+        $string = '';
+        for ($j = 0; $j < $length; ++$j) {
+            $string .= ($withSpaces && $j > 0 ? ' ' : '') . $parts[$offset++ % \count($parts)];
+        }
+        $strings[$string] = $string;
+    }
+
+    return \array_values($strings);
 }
 
 /**
@@ -87,25 +118,7 @@ function benchmark_cases(): array
 
     foreach (\array_keys(benchmark_texts()) as $textName) {
         $cases["short: $textName"] = static function () use ($textName): callable {
-            // 100 different strings: 1 to 5 words, or 2 to 10 characters of a text without spaces
-            $text = benchmark_texts()[$textName];
-            $withSpaces = !\in_array($textName, ['zh', 'ja'], true);
-            $parts = $withSpaces
-                ? \preg_split('/\s+/u', \trim($text))
-                : benchmark_chars((string) \preg_replace('/\s+/u', '', $text));
-            if ($parts === false) {
-                throw new \RuntimeException("Cannot split the text: $textName");
-            }
-            $strings = [];
-            for ($i = 0, $offset = 0; \count($strings) < 100; ++$i) {
-                $length = ($i % 5 + 1) * ($withSpaces ? 1 : 2);
-                $string = '';
-                for ($j = 0; $j < $length; ++$j) {
-                    $string .= ($withSpaces && $j > 0 ? ' ' : '') . $parts[$offset++ % \count($parts)];
-                }
-                $strings[$string] = $string;
-            }
-            $strings = \array_values($strings);
+            $strings = benchmark_titles($textName, 100);
             $language = benchmark_language($textName);
 
             return static function () use ($strings, $language): array {
@@ -113,6 +126,42 @@ function benchmark_cases(): array
                 foreach ($strings as $string) {
                     $results[] = ASCII::to_ascii($string, $language);
                     $results[] = ASCII::to_slugify($string, '-', $language);
+                }
+
+                return $results;
+            };
+        };
+    }
+
+    $functions = [
+        'to_filename(), "_"'                              => static function (string $s): string { return ASCII::to_filename($s, true, '_'); },
+        'to_filename(), "–"'                              => static function (string $s): string { return ASCII::to_filename($s, true, '–'); },
+        'to_filename(), without to_transliterate()'       => static function (string $s): string { return ASCII::to_filename($s, false); },
+        'to_slugify(), "_"'                               => static function (string $s, string $language): string { return ASCII::to_slugify($s, '_', $language); },
+        'to_slugify(), "·"'                               => static function (string $s, string $language): string { return ASCII::to_slugify($s, '·', $language); },
+        'to_slugify(), keep the case'                     => static function (string $s, string $language): string { return ASCII::to_slugify($s, '-', $language, [], false, false); },
+        'to_slugify(), 2 replacements'                    => static function (string $s, string $language): string { return ASCII::to_slugify($s, '-', $language, ['&' => 'and', '@' => 'at']); },
+        'to_slugify(), 10 replacements'                   => static function (string $s, string $language): string {
+            return ASCII::to_slugify($s, '-', $language, [
+                '&' => 'and', '@' => 'at', '%' => 'percent', '+' => 'plus', '=' => 'equal', '#' => 'number', '*' => 'star', '°' => 'degree', '§' => 'section', '~' => 'tilde',
+            ]);
+        },
+        'to_slugify(), extra symbols and to_transliterate()' => static function (string $s, string $language): string { return ASCII::to_slugify($s, '-', $language, [], true, true, true); },
+    ];
+    foreach ($functions as $name => $function) {
+        $cases["options: $name"] = static function () use ($function): callable {
+            // 20 strings of each of the 18 texts
+            $input = [];
+            foreach (\array_keys(benchmark_texts()) as $textName) {
+                foreach (benchmark_titles($textName, 20) as $string) {
+                    $input[] = [$string, benchmark_language($textName)];
+                }
+            }
+
+            return static function () use ($input, $function): array {
+                $results = [];
+                foreach ($input as [$string, $language]) {
+                    $results[] = $function($string, $language);
                 }
 
                 return $results;

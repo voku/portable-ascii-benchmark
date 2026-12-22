@@ -6,6 +6,7 @@ What does a change in [voku/portable-ascii](https://github.com/voku/portable-asc
 | --- | --- |
 | `request` | What a web request does with one text: clean it, build the slug, a file name and an ASCII version for a search index. **Look here first.** |
 | `short` | `to_ascii()` and `to_slugify()` on 100 different titles, names or tags of one language. Different strings, because the caches of portable-ascii are keyed by the characters of a string: one string again and again only shows their best case. |
+| `options` | `to_slugify()` and `to_filename()` with other separators, replacements and options, on 20 short strings of every text. |
 | `function` | One public method on a passage of every text. |
 | `extreme` | The maps of all languages at once, 100 KB of text, random characters, random bytes: the limits of a change. No real application looks like this, so do not decide by these numbers alone. |
 
