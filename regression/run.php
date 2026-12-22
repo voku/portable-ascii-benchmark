@@ -10,7 +10,8 @@ declare(strict_types=1);
  *
  * Every measurement is a fresh process:
  *   first pass   empty static caches, as in a new request in PHP-FPM; there OPcache has the compiled files, so add
- *                --php-args="-d opcache.enable_cli=1 -d opcache.file_cache=<dir> -d opcache.file_cache_only=1"
+ *                --php-args="-d opcache.enable_cli=1 -d opcache.file_cache=<dir> -d opcache.file_cache_only=1 -d opcache.file_update_protection=0"
+ *                (without the last one, OPcache does not cache files that were installed less than 2 seconds ago)
  *   later pass   the same input again, as in a long-running worker: the best case for a cache
  *
  * --callgrind counts CPU instructions (needs valgrind). The process runs the case twice and calls gc_collect_cycles()

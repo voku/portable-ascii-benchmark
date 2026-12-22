@@ -18,4 +18,4 @@ php regression/run.php ../ascii-base ../portable-ascii --callgrind
 
 ## Results
 
-- [2.1.1, 3.0.1 and `master` before 3.1.0](results/2026-12-22-2.1.1-3.0.1-master.md) (2026-12-22)
+- [2.1.1, 3.0.1 and 3.1.0](results/2026-12-22-2.1.1-3.0.1-3.1.0.md), and the fix for Greek after it (2026-12-22)
