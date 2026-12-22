@@ -1,0 +1,91 @@
+name: Regression benchmark
+
+# Compares two refs of voku/portable-ascii on real texts, on all PHP versions that matter: see regression/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Ref of voku/portable-ascii to compare with (branch, tag, commit, refs/pull/N/head)'
+        required: false
+        default: 'master'
+      head:
+        description: 'Ref of voku/portable-ascii to measure'
+        required: true
+  pull_request:
+    paths:
+      - 'regression/**'
+      - '.github/workflows/regression.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # a pull request here checks the benchmark itself: with two releases whose difference is known (results/)
+  BASE_REF: ${{ inputs.base || '2.1.1' }}
+  HEAD_REF: ${{ inputs.head || '3.0.1' }}
+
+jobs:
+  compare:
+    name: PHP ${{ matrix.php }} ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '7.1' }
+          - { php: '7.4' }
+          - { php: '8.0' }
+          - { php: '8.2' }
+          - { php: '8.4' }
+          - { php: '8.4', extensions: ':intl', label: 'without intl' }
+          - { php: '8.4', label: 'OPcache, warm file cache', php-args: '-d opcache.enable_cli=1 -d opcache.file_cache=/tmp -d opcache.file_cache_only=1' }
+          - { php: '8.4', label: 'OPcache + tracing JIT', callgrind: 'false', php-args: '-d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M' }
+          - { php: '8.5' }
+    steps:
+      - name: Checkout the benchmark
+        uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Checkout portable-ascii, base
+        uses: actions/checkout@v6.0.2
+        with:
+          repository: voku/portable-ascii
+          ref: ${{ env.BASE_REF }}
+          path: build/base
+          persist-credentials: false
+
+      - name: Checkout portable-ascii, head
+        uses: actions/checkout@v6.0.2
+        with:
+          repository: voku/portable-ascii
+          ref: ${{ env.HEAD_REF }}
+          path: build/head
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@2.37.1
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ${{ matrix.extensions }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Compare
+        uses: ./regression
+        with:
+          base: build/base
+          head: build/head
+          callgrind: ${{ matrix.callgrind || 'true' }}
+          repeat: '5'
+          php-args: ${{ matrix.php-args }}
+          label: ${{ matrix.label }}
+
+      - name: Print the JSON results
+        run: cat regression.json

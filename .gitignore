@@ -1,0 +1,4 @@
+/vendor/
+/build/
+/regression.json
+/regression.md
