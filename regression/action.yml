@@ -40,6 +40,8 @@ runs:
         HEAD: ${{ inputs.head }}
       run: |
         for dir in "$BASE" "$HEAD"; do
+          # Composer resolves "require-dev" also with --no-dev, and an old release may need a PHPUnit that this PHP cannot run
+          php -r '$c = json_decode(file_get_contents($argv[1])); unset($c->{"require-dev"}); file_put_contents($argv[1], json_encode($c));' "$dir/composer.json"
           composer update --working-dir="$dir" --no-dev --prefer-dist --no-interaction --no-progress --classmap-authoritative
         done
 
