@@ -44,7 +44,7 @@ jobs:
           - { php: '8.2' }
           - { php: '8.4' }
           - { php: '8.4', extensions: ':intl', label: 'without intl' }
-          - { php: '8.4', label: 'OPcache, warm file cache', php-args: '-d opcache.enable_cli=1 -d opcache.file_cache=/tmp -d opcache.file_cache_only=1' }
+          - { php: '8.4', label: 'OPcache, warm file cache', php-args: '-d opcache.enable_cli=1 -d opcache.file_cache=/tmp -d opcache.file_cache_only=1 -d opcache.file_update_protection=0' }
           - { php: '8.4', label: 'OPcache + tracing JIT', callgrind: 'false', php-args: '-d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M' }
           - { php: '8.5' }
     steps:
