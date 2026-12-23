@@ -49,12 +49,12 @@ jobs:
           - { php: '8.5' }
     steps:
       - name: Checkout the benchmark
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
       - name: Checkout portable-ascii, base
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v6.1.0
         with:
           repository: voku/portable-ascii
           ref: ${{ env.BASE_REF }}
@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout portable-ascii, head
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v6.1.0
         with:
           repository: voku/portable-ascii
           ref: ${{ env.HEAD_REF }}
