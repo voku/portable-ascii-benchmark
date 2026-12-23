@@ -19,3 +19,4 @@ php regression/run.php ../ascii-base ../portable-ascii --callgrind
 ## Results
 
 - [2.1.1, 3.0.1 and 3.1.0](results/2026-12-22-2.1.1-3.0.1-3.1.0.md), and the fix for Greek after it (2026-12-22)
+- [Separators, replacements and options: the fixes after 3.1.1](results/2026-12-22-3.1.2-separators-and-replacements.md) (2026-12-22)

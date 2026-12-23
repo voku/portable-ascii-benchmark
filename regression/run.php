@@ -123,12 +123,13 @@ foreach ($names as $i => $name) {
         }
         $values[$side] = \array_map('base64_decode', $encoded);
     }
-    foreach ($values[0] as $k => $value) {
-        if ($value !== $values[1][$k]) {
-            $differences[$name][] = [$value, $values[1][$k]];
+    $all = $values[0] + $values[1]; // a checkout can give more results than the other one
+    foreach ($all as $k => $value) {
+        if (($values[0][$k] ?? null) !== ($values[1][$k] ?? null)) {
+            $differences[$name][] = [$values[0][$k] ?? null, $values[1][$k] ?? null];
         }
     }
-    $results[$name]['different_results'] = [\count($differences[$name] ?? []), \count($values[0])];
+    $results[$name]['different_results'] = [\count($differences[$name] ?? []), \count($all)];
 }
 
 if ($callgrind) {
@@ -272,14 +273,25 @@ if ($differences !== []) {
     echo \count($differences), " cases give different results, with the first difference of each:\n\n",
         "| case | different results | base | head |\n| --- | ---: | --- | --- |\n";
     // the first differing byte with some text around it; what is not printable ASCII is escaped
-    $excerpt = static function (string $value, int $position): string {
+    $excerpt = static function (?string $value, int $position): string {
+        if ($value === null) {
+            return '(missing)'; // without backticks, so it is not the text "(missing)"
+        }
         $part = \addcslashes(\substr($value, \max(0, $position - 20), 40), "\0..\37\177..\377\\");
 
         return '`` ' . \str_replace(['|', '`'], ['\\|', "'"], $part) . ' ``';
     };
+    $text = static function (?string $serialized): ?string {
+        $value = $serialized === null ? null : \unserialize($serialized, ['allowed_classes' => false]);
+
+        return \is_string($value) ? $value : $serialized;
+    };
     foreach ($differences as $name => $pairs) {
-        [$base, $head] = $pairs[0];
-        $position = \strspn($base ^ $head, "\0");
+        [$base, $head] = \array_map($text, $pairs[0]);
+        if ($base === $head) { // only the types differ
+            [$base, $head] = $pairs[0];
+        }
+        $position = \strspn((string) $base ^ (string) $head, "\0");
         echo "| $name | ", \count($pairs), ' of ', $results[$name]['different_results'][1], ' | ',
             $excerpt($base, $position), ' | ', $excerpt($head, $position), " |\n";
     }

@@ -9,7 +9,7 @@ declare(strict_types=1);
  *   php bench.php <checkout> <case> time    -> JSON: first pass, best of the later passes, retained memory
  *   php bench.php <checkout> <case> count   -> runs the case twice, for callgrind: gc_collect_cycles() marks the start
  *                                              of the first pass and the end of both
- *   php bench.php <checkout> <case> results -> JSON: the results of the first pass, each in base64 (serialized if not a string)
+ *   php bench.php <checkout> <case> results -> JSON: the results of the first pass, each serialized and in base64
  */
 
 if ($argc < 3) {
@@ -38,7 +38,7 @@ $mode = $argv[3] ?? 'time';
 
 if ($mode === 'results') {
     echo \json_encode(\array_map(static function ($result): string {
-        return \base64_encode(\is_string($result) ? $result : \serialize($result));
+        return \base64_encode(\serialize($result));
     }, $pass())), "\n";
     exit(0);
 }
